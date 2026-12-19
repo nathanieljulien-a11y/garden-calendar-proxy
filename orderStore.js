@@ -100,12 +100,16 @@ function updateOrder(id, fields) {
   return orders[id];
 }
 
-// List all orders, newest first.
+// List all orders, newest first. Skips the reserved '_meta' key (cron state, receipt map)
+// and any record without a createdAt, which would otherwise crash the sort.
 function listOrders() {
   var orders = _read();
-  return Object.values(orders).sort(function(a, b) {
-    return b.createdAt.localeCompare(a.createdAt);
-  });
+  return Object.keys(orders)
+    .filter(function(k) { return k.charAt(0) !== '_' && orders[k] && typeof orders[k] === 'object'; })
+    .map(function(k) { return orders[k]; })
+    .sort(function(a, b) {
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
 }
 
 // Count orders with a given status.
